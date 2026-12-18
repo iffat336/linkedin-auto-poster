@@ -1,0 +1,162 @@
+{
+  "author": {
+    "name": "Iffat Nazir",
+    "headline": "M.Sc. (Hons.) Plant Breeding & Genetics | Seed Quality Control Manager | Agricultural AI & Crop Phenotyping Researcher",
+    "github": "https://github.com/iffat336",
+    "linkedin": "https://www.linkedin.com/in/iffat-nazir-136a1b191/"
+  },
+  "topics": [
+    {
+      "id": "citrus_wbf_benchmark",
+      "pillar": "Agricultural Computer Vision",
+      "title": "4-Model Weighted Boxes Fusion for Orchard Citrus Detection & Fruit Counting",
+      "facts": [
+        "Trained and benchmarked compact YOLOv5n detectors across two public citrus datasets (DeepNIR and Berremangra Valencia Orange Dataset).",
+        "Selected every fusion weight, IoU merge threshold, and counting cutoff strictly on the 49-image validation split to prevent test leakage.",
+        "Evaluated on 24 held-out orchard test images (261 annotated oranges) with 10,000-resample paired bootstrap 95% confidence intervals."
+      ],
+      "metrics": "AP@50 improved from 0.721 (COCO zero-shot) to 0.875; AP@50:95 rose from 0.477 to 0.632; F1 reached 0.812; count R^2 reached 0.909 (RMSE 3.01); dense-canopy (>15 fruit/image) counting error dropped by over 62% (MAE 9.78 -> 3.11-3.67).",
+      "link": "https://github.com/iffat336",
+      "angles": [
+        "Why naive zero-shot detectors fail in dense orchard canopies (>15 fruit/image) and how 4-model Weighted Boxes Fusion cut dense-canopy counting error by >62%.",
+        "An honest ML lesson from my citrus-counting benchmark: why Leave-One-Out Ridge count calibration improved validation bias (-0.65 -> -0.01) yet simple thresholded consensus counts stayed more robust under canopy-density shift on test.",
+        "Why leak-free validation splits and 10,000-resample paired bootstrap confidence intervals matter more than chasing flashy single-split accuracy in agricultural AI."
+      ]
+    },
+    {
+      "id": "seed_qc_field_reality",
+      "pillar": "Plant Breeding & Seed Quality",
+      "title": "Five Years in Commercial Seed Quality Control: Lessons from Field & Lab",
+      "facts": [
+        "Over five years as Seed Quality Control Manager at Agrilinks Enterprises (Alkaram Seed) in Sadiqabad/Punjab, Pakistan.",
+        "Oversees seed germination, vigour testing, genetic purity checks, regulatory compliance, and multi-location field evaluation trials under heat and drought stress.",
+        "Directly observes how subtle physiological and environmental shifts affect stand establishment and yield stability across commercial seed lots."
+      ],
+      "metrics": "5+ years managing commercial seed quality assurance, germination/vigour testing, and multi-environment crop trials in heat- and drought-prone Punjab.",
+      "link": "",
+      "angles": [
+        "What five years of commercial seed quality control taught me about the gap between greenhouse promise and real farmer field performance under heat and drought.",
+        "Why germination percentage alone is never enough: the critical role of seed vigour and genetic purity when crops face unpredictable sowing temperatures.",
+        "How structured field QA protocols from commercial seed production directly translate into cleaner, more reproducible agricultural datasets for machine learning."
+      ]
+    },
+    {
+      "id": "rag_eval_pipeline",
+      "pillar": "Reproducible AI Engineering",
+      "title": "Production RAG Evaluation Pipeline with Hybrid Search & CI/CD Quality Gates",
+      "facts": [
+        "Built a production-grade Retrieval-Augmented Generation system combining dense Qdrant + OpenAI embeddings fused with BM25 keyword search and cross-encoder reranking.",
+        "Integrated an automated RAGAS evaluation suite scoring every run on faithfulness, answer relevancy, context precision, and context recall.",
+        "Configured GitHub Actions CI/CD to post an automatic pass/fail quality gate on every pull request, preventing LLM regressions before merging."
+      ],
+      "metrics": "Hybrid dense + BM25 retrieval + cross-encoder reranking + automated RAGAS pass/fail CI/CD gate on every PR.",
+      "link": "https://github.com/iffat336/rag-eval-pipeline",
+      "angles": [
+        "Why building a RAG prototype is easy, but trusting it in scientific or agricultural workflows requires automated evaluation gates (faithfulness, context precision, and recall).",
+        "Combining BM25 exact keyword search with dense vector embeddings and cross-encoder reranking—especially valuable when scientific terminology and gene/trait names must match accurately.",
+        "Treating LLM pipelines like real software engineering: putting automated RAGAS quality gates directly into GitHub Actions pull requests."
+      ]
+    },
+    {
+      "id": "uaf_cotton_aari",
+      "pillar": "Plant Breeding & Seed Quality",
+      "title": "Quantitative Genetics & Drought Screening in Upland Cotton (Gossypium hirsutum L.)",
+      "facts": [
+        "Completed M.Sc. (Hons.) in Plant Breeding and Genetics at University of Agriculture, Faisalabad (Thesis Grade A, 24/24) and published first-author findings in Horticulture International Journal (2020).",
+        "Completed a 1-year research internship in the Cotton Department at Ayub Agricultural Research Institute (AARI), Faisalabad (2017-2018).",
+        "Evaluated genetic variation, heritability, genotypic vs. phenotypic correlations, drought tolerance, pest resistance, yield, and fibre quality across replicated field trials."
+      ],
+      "metrics": "First-author publication in Horticulture International Journal (2020); M.Sc. Thesis Grade A (24/24); 1-year AARI Cotton Department research internship.",
+      "link": "",
+      "angles": [
+        "Balancing yield stability and fibre quality under drought stress: key genetic correlation lessons from my replicated upland cotton trials at UAF and AARI.",
+        "Why understanding genotypic vs. phenotypic correlations is still the backbone of plant breeding—even in the era of deep learning and high-throughput phenotyping.",
+        "Bridging classical crossing blocks and quantitative biometry with modern Python/R pipelines to accelerate drought-resilient parental selection."
+      ]
+    },
+    {
+      "id": "multi_agent_research",
+      "pillar": "Reproducible AI Engineering",
+      "title": "Multi-Agent LangGraph Research & Automated Fact-Checking Pipeline",
+      "facts": [
+        "Built a 4-agent LangGraph system: Orchestrator decomposes a topic into parallel sub-questions -> Research Agent runs concurrent web searches -> Analyst extracts standalone factual claims -> Fact-Checker verifies each claim with a verdict (supported/unsupported/uncertain) and 0-1 confidence score.",
+        "Integrated Mem0 long-term memory so the pipeline recalls and builds on previous research sessions instead of repeating covered ground.",
+        "Tested cleanly with pytest."
+      ],
+      "metrics": "4-agent LangGraph architecture + concurrent search + claim-level verification + Mem0 persistent memory + pytest test suite.",
+      "link": "https://github.com/iffat336/multi-agent-research-system",
+      "angles": [
+        "Why I added an explicit Fact-Checker agent with claim-level confidence scores to my LangGraph research pipeline instead of trusting single-pass LLM summaries.",
+        "Decomposing complex scientific literature questions into parallel sub-agents and adding long-term memory with Mem0 so research workflows compound over time.",
+        "How structured claim verification patterns from multi-agent AI can help researchers audit literature faster without sacrificing scientific rigour."
+      ]
+    },
+    {
+      "id": "urban_biomechanics_geospatial",
+      "pillar": "Agricultural Computer Vision",
+      "title": "Computational Urban BioMechanics Hub: Interactive Geospatial Climate Analytics",
+      "facts": [
+        "Developed and deployed an interactive Streamlit geospatial climate-analysis platform for Greater Poland.",
+        "Enables researchers to analyze temperature, precipitation, humidity, topography, and environmental parameters across custom user-defined regions with historical and future projections.",
+        "Built in Python with open-access interactive visualization for environmental decision support."
+      ],
+      "metrics": "Live deployed Streamlit geospatial platform covering temperature, precipitation, humidity, and topography with historical + future projections.",
+      "link": "https://computational-urban-biomechanics-app-yvkn2uzzvxhbabjjxb8h7g.streamlit.app/",
+      "angles": [
+        "Turning raw climate and topographic datasets into interactive browser tools: what I learned building the Computational Urban BioMechanics Hub in Streamlit.",
+        "Why user-defined spatial queries across temperature, humidity, and precipitation matter for connecting climate projections to local agricultural and environmental planning.",
+        "Making geospatial environmental modelling accessible to domain scientists who shouldn't have to rewrite GIS scripts for every new study area."
+      ]
+    },
+    {
+      "id": "ai_corrugated_board_2026",
+      "pillar": "Research & Publications",
+      "title": "2026 Publication: Artificial Intelligence as Support vs. Alternative to Classical Testing",
+      "facts": [
+        "Co-authored peer-reviewed paper with Prof. Tomasz Garbowski (Poznań University of Life Sciences): 'Artificial Intelligence in Corrugated Board Testing: Support or Alternative to Classical Methods?' (Przegląd Papierniczy, Vol. 82, Issue 5, 2026).",
+        "Evaluated where machine learning genuinely supports classical physical/mechanical testing versus where physical measurement remains irreplaceable."
+      ],
+      "metrics": "Published in Przegląd Papierniczy, Vol. 82, Issue 5 (2026), co-authored with Prof. Tomasz Garbowski.",
+      "link": "",
+      "angles": [
+        "A core takeaway from our 2026 paper (Przegląd Papierniczy): AI works best as a decision-support partner to classical laboratory testing, not a blind replacement for physical measurement.",
+        "What cross-disciplinary collaboration between plant genetics, data science, and biosystems engineering taught me about validating ML models against real physical benchmarks.",
+        "Why knowing the failure modes of machine learning is just as valuable as knowing how to train models—especially in laboratory QA and agricultural science."
+      ]
+    },
+    {
+      "id": "agri_co2_ml_climate",
+      "pillar": "Research & Publications",
+      "title": "Machine Learning & Feature Engineering for Predicting Agricultural CO2 Emissions",
+      "facts": [
+        "Led a research manuscript ('A novel machine learning framework for predicting agricultural CO2 emissions: Integrating feature engineering and policy relevant insights', under review).",
+        "Focused on domain-informed feature engineering and interpretable modelling so policymakers and agronomists can understand which drivers actually move agricultural emissions.",
+        "Connects quantitative agricultural science with climate-smart food systems."
+      ],
+      "metrics": "First-author ML framework combining domain feature engineering with interpretable climate-policy insights.",
+      "link": "",
+      "angles": [
+        "Why domain-informed feature engineering often beats throwing deeper black-box models at agricultural and climate datasets.",
+        "In climate-smart agriculture, prediction accuracy alone isn't enough—interpretability is what turns a machine learning model into actionable agronomic or policy insight.",
+        "Connecting crop production realities with carbon footprint modelling: why plant scientists need to be in the room when agricultural climate AI models are built."
+      ]
+    },
+    {
+      "id": "biotech_pcr_food_security",
+      "pillar": "Plant Breeding & Seed Quality",
+      "title": "Connecting Molecular Tools (PCR, SNP Genotyping, MAS) with Food Security",
+      "facts": [
+        "Published review articles on Polymerase Chain Reaction (Journal of Applied Biotechnology & Bioengineering, 2021) and the Role of Biotechnology in Improving Food Security (International Journal of Food and Agricultural Sciences, 2020-2021).",
+        "Hands-on wet-lab training in DNA extraction, PCR, SNP genotyping, tissue culture, Agrobacterium transformation, and marker-assisted selection.",
+        "Advocates combining wet-lab molecular biology with computational phenotyping and machine learning for climate-resilient crops."
+      ],
+      "metrics": "Published reviews on PCR (2021) and crop biotechnology for food security (2020-2021) + wet-lab training across PCR, SNP genotyping, and MAS.",
+      "link": "",
+      "angles": [
+        "Why the next leap in climate-resilient crops won't come from molecular biology OR AI alone—it will come from connecting wet-lab markers with field-scale digital phenotyping.",
+        "From PCR and marker-assisted selection to interpretable ML: how foundational molecular genetics tools remain essential for verifying computational crop predictions.",
+        "Food security under erratic heat and drought requires shortening the breeding cycle—combining genetic diversity screening, precise phenotyping, and reproducible data pipelines."
+      ]
+    }
+  ]
+}
