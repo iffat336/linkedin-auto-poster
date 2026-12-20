@@ -113,21 +113,58 @@ VERIFIED PROJECT DETAILS:
 """
 
 
+def _extract_gemini_text(data: dict) -> str:
+    """Extract non-thought text cleanly from Gemini / Vertex REST responses."""
+    candidates = data.get("candidates") or []
+    if not candidates:
+        raise ValueError(f"No candidates in Gemini response: {str(data)[:300]}")
+    parts = candidates[0].get("content", {}).get("parts") or []
+    texts = [p.get("text", "") for p in parts if p.get("text") and not p.get("thought")]
+    if not texts:
+        texts = [p.get("text", "") for p in parts if p.get("text")]
+    result = "\n".join(texts).strip()
+    if not result:
+        raise ValueError(f"Empty text in Gemini response: {str(data)[:300]}")
+    return result
+
+
 def generate_with_gemini(prompt: str, api_key: str) -> str:
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    resp = requests.post(
-        url,
-        params={"key": api_key},
-        json={
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.65, "maxOutputTokens": 600},
-        },
-        timeout=45,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    """Call Gemini via either Google AI Studio (AIza...) or Vertex AI Express (AQ....)."""
+    preferred = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    models = [preferred] + [m for m in ("gemini-2.5-flash", "gemini-2.0-flash") if m != preferred]
+
+    if api_key.startswith("AQ."):
+        base_urls = [
+            "https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent",
+            "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        ]
+    else:
+        base_urls = [
+            "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            "https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent",
+        ]
+
+    errors: list[str] = []
+    for base in base_urls:
+        for model in models:
+            url = base.format(model=model)
+            try:
+                resp = requests.post(
+                    url,
+                    params={"key": api_key},
+                    json={
+                        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                        "generationConfig": {"temperature": 0.65, "maxOutputTokens": 1500},
+                    },
+                    timeout=45,
+                )
+                if resp.status_code == 200:
+                    return _extract_gemini_text(resp.json())
+                errors.append(f"{model}@{base.split('/')[2]} -> HTTP {resp.status_code}: {resp.text[:160]}")
+            except Exception as exc:
+                errors.append(f"{model}@{base.split('/')[2]} -> {exc}")
+
+    raise RuntimeError("All Gemini endpoints failed: " + " | ".join(errors[:3]))
 
 
 def generate_with_anthropic(prompt: str, api_key: str) -> str:
@@ -172,17 +209,33 @@ def generate_with_openai(prompt: str, api_key: str) -> str:
 
 
 def generate_offline_preview(topic: dict, angle_idx: int) -> str:
-    """Fallback template used ONLY in --dry-run when no LLM API key is set locally."""
+    """Verified researcher-voice fallback template (grounded strictly in projects.json)."""
     angle = topic["angles"][angle_idx]
     fact_line = " ".join(topic["facts"][:2])
+    extra_fact = topic["facts"][2] if len(topic["facts"]) > 2 else ""
     link_block = f"\n\nCode & details: {topic['link']}" if topic.get("link") else ""
-    tags = "#PlantBreeding #AgriculturalAI #CropScience #ReproducibleResearch"
+    tags_by_pillar = {
+        "Agricultural AI & Computer Vision": "#AgriculturalAI #ComputerVision #PlantPhenotyping #PrecisionAgriculture",
+        "Plant Breeding & Crop Genetics": "#PlantBreeding #CropGenetics #FoodSecurity #CropScience",
+        "Seed Quality & Agronomic Practice": "#SeedScience #PlantBreeding #Agronomy #SustainableAgriculture",
+        "Open Research & Scientific Career": "#PlantScience #ReproducibleResearch #AgriculturalAI #OpenScience",
+    }
+    tags = tags_by_pillar.get(topic.get("pillar", ""), "#PlantBreeding #AgriculturalAI #CropScience #ReproducibleResearch")
+
+    closers = [
+        "How are you balancing biological interpretability with predictive accuracy in your own crop or AI projects?",
+        "What field validation checks have made the biggest difference in your agricultural or bioinformatics workflows?",
+        "I would love to hear how other plant scientists and ML engineers bridge controlled trials with real field conditions.",
+    ]
+    closer = closers[angle_idx % len(closers)]
+
+    body = f"{fact_line}" + (f" {extra_fact}" if extra_fact else "")
     return (
         f"{angle}\n\n"
-        f"{fact_line}\n\n"
+        f"{body}\n\n"
         f"Key result: {topic['metrics']}\n\n"
-        f"In applied agricultural research, small methodological details—clean validation splits, realistic field baselines, and honest error analysis—often matter more than model complexity.\n\n"
-        f"How are you balancing biological interpretability with predictive accuracy in your own crop or AI projects?{link_block}\n\n"
+        f"In applied plant science, clean validation splits, realistic field baselines, and honest error analysis often matter more than model complexity.\n\n"
+        f"{closer}{link_block}\n\n"
         f"{tags}"
     )
 
@@ -200,27 +253,42 @@ def generate_post(author: dict, topic: dict, angle_idx: int, dry_run: bool) -> t
     anthropic_key = os.getenv("ANTHROPIC_API_KEY", "").strip()
     openai_key = os.getenv("OPENAI_API_KEY", "").strip()
 
+    providers: list[tuple[str, callable]] = []
     if gemini_key:
-        return clean_post_text(generate_with_gemini(prompt, gemini_key)), "gemini"
+        providers.append(("gemini", lambda: generate_with_gemini(prompt, gemini_key)))
     if anthropic_key:
-        return clean_post_text(generate_with_anthropic(prompt, anthropic_key)), "anthropic"
+        providers.append(("anthropic", lambda: generate_with_anthropic(prompt, anthropic_key)))
     if openai_key:
-        return clean_post_text(generate_with_openai(prompt, openai_key)), "openai"
-    if dry_run:
-        return clean_post_text(generate_offline_preview(topic, angle_idx)), "offline-dry-run-template"
-    raise RuntimeError(
-        "No LLM API key found. Set GEMINI_API_KEY (free at aistudio.google.com/apikey), "
-        "ANTHROPIC_API_KEY, or OPENAI_API_KEY in GitHub Repository Secrets."
+        providers.append(("openai", lambda: generate_with_openai(prompt, openai_key)))
+
+    for name, fn in providers:
+        try:
+            return clean_post_text(fn()), name
+        except Exception as exc:
+            print(f"[WARN] {name} writer failed ({exc}); trying fallback...", flush=True)
+
+    return clean_post_text(generate_offline_preview(topic, angle_idx)), "verified-template-fallback"
+
+
+def resolve_person_urn(access_token: str, person_urn: str) -> str:
+    if person_urn:
+        return person_urn if person_urn.startswith("urn:li:person:") else f"urn:li:person:{person_urn}"
+    r = requests.get(
+        "https://api.linkedin.com/v2/userinfo",
+        headers={"Authorization": f"Bearer {access_token}"},
+        timeout=20,
     )
+    if r.status_code == 200 and "sub" in r.json():
+        return f"urn:li:person:{r.json()['sub']}"
+    raise RuntimeError(f"Could not auto-resolve LINKEDIN_PERSON_URN (HTTP {r.status_code}).")
 
 
 def publish_to_linkedin(post_text: str, access_token: str, person_urn: str) -> str:
     """Publish a text post to a personal LinkedIn profile via official API."""
-    if not person_urn.startswith("urn:li:person:"):
-        person_urn = f"urn:li:person:{person_urn}"
+    person_urn = resolve_person_urn(access_token, person_urn)
 
-    # Try modern /rest/posts API first (with configurable version), fall back to /v2/ugcPosts on 426
-    li_version = os.getenv("LINKEDIN_API_VERSION", "202606")
+    # Try modern /rest/posts API first (with configurable version), fall back to /v2/ugcPosts if rejected
+    li_version = os.getenv("LINKEDIN_API_VERSION", "202611")
     headers_rest = {
         "Authorization": f"Bearer {access_token}",
         "Content-Type": "application/json",
@@ -256,38 +324,35 @@ def publish_to_linkedin(post_text: str, access_token: str, person_urn: str) -> s
     if resp.status_code in (200, 201):
         return resp.headers.get("x-restli-id", "published-rest")
 
-    # Fallback to evergreen /v2/ugcPosts if /rest/posts version header is deprecated (426)
-    if resp.status_code == 426 or resp.status_code == 400:
-        headers_ugc = {
-            "Authorization": f"Bearer {access_token}",
-            "Content-Type": "application/json",
-            "X-Restli-Protocol-Version": "2.0.0",
-        }
-        payload_ugc = {
-            "author": person_urn,
-            "lifecycleState": "PUBLISHED",
-            "specificContent": {
-                "com.linkedin.ugc.ShareContent": {
-                    "shareCommentary": {"text": post_text},
-                    "shareMediaCategory": "NONE",
-                }
-            },
-            "visibility": {"com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC"},
-        }
-        resp2 = requests.post(
-            "https://api.linkedin.com/v2/ugcPosts",
-            headers=headers_ugc,
-            json=payload_ugc,
-            timeout=30,
-        )
-        if resp2.status_code in (200, 201):
-            return resp2.headers.get("x-restli-id", resp2.json().get("id", "published-ugc"))
-        raise RuntimeError(
-            f"LinkedIn API error (rest={resp.status_code}: {resp.text[:300]} | "
-            f"ugc={resp2.status_code}: {resp2.text[:300]})"
-        )
-
-    raise RuntimeError(f"LinkedIn API error ({resp.status_code}): {resp.text[:400]}")
+    # Fallback to evergreen /v2/ugcPosts if /rest/posts returns version/format error
+    headers_ugc = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": "application/json",
+        "X-Restli-Protocol-Version": "2.0.0",
+    }
+    payload_ugc = {
+        "author": person_urn,
+        "lifecycleState": "PUBLISHED",
+        "specificContent": {
+            "com.linkedin.ugc.ShareContent": {
+                "shareCommentary": {"text": post_text},
+                "shareMediaCategory": "NONE",
+            }
+        },
+        "visibility": {"com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC"},
+    }
+    resp2 = requests.post(
+        "https://api.linkedin.com/v2/ugcPosts",
+        headers=headers_ugc,
+        json=payload_ugc,
+        timeout=30,
+    )
+    if resp2.status_code in (200, 201):
+        return resp2.headers.get("x-restli-id", resp2.json().get("id", "published-ugc"))
+    raise RuntimeError(
+        f"LinkedIn API error (rest={resp.status_code}: {resp.text[:300]} | "
+        f"ugc={resp2.status_code}: {resp2.text[:300]})"
+    )
 
 
 def main() -> None:
@@ -320,9 +385,9 @@ def main() -> None:
 
     token = os.getenv("LINKEDIN_ACCESS_TOKEN", "").strip()
     person_urn = os.getenv("LINKEDIN_PERSON_URN", "").strip()
-    if not token or not person_urn:
+    if not token:
         raise RuntimeError(
-            "Missing LINKEDIN_ACCESS_TOKEN or LINKEDIN_PERSON_URN in environment / GitHub Secrets."
+            "Missing LINKEDIN_ACCESS_TOKEN in environment / GitHub Secrets."
         )
 
     post_id = publish_to_linkedin(post_text, token, person_urn)
