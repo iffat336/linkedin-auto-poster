@@ -215,10 +215,10 @@ def generate_offline_preview(topic: dict, angle_idx: int) -> str:
     extra_fact = topic["facts"][2] if len(topic["facts"]) > 2 else ""
     link_block = f"\n\nCode & details: {topic['link']}" if topic.get("link") else ""
     tags_by_pillar = {
-        "Agricultural AI & Computer Vision": "#AgriculturalAI #ComputerVision #PlantPhenotyping #PrecisionAgriculture",
-        "Plant Breeding & Crop Genetics": "#PlantBreeding #CropGenetics #FoodSecurity #CropScience",
-        "Seed Quality & Agronomic Practice": "#SeedScience #PlantBreeding #Agronomy #SustainableAgriculture",
-        "Open Research & Scientific Career": "#PlantScience #ReproducibleResearch #AgriculturalAI #OpenScience",
+        "Agricultural Computer Vision": "#AgriculturalAI #ComputerVision #PlantPhenotyping #PrecisionAgriculture",
+        "Plant Breeding & Seed Quality": "#PlantBreeding #SeedScience #CropGenetics #FoodSecurity",
+        "Reproducible AI Engineering": "#AIEngineering #MachineLearning #ReproducibleResearch #OpenSource",
+        "Research & Publications": "#PlantScience #AcademicResearch #AgriculturalAI #CropScience",
     }
     tags = tags_by_pillar.get(topic.get("pillar", ""), "#PlantBreeding #AgriculturalAI #CropScience #ReproducibleResearch")
 
@@ -283,11 +283,36 @@ def resolve_person_urn(access_token: str, person_urn: str) -> str:
     raise RuntimeError(f"Could not auto-resolve LINKEDIN_PERSON_URN (HTTP {r.status_code}).")
 
 
+def escape_linkedin_little_text(text: str) -> str:
+    """Escape reserved Little Text Format chars required by LinkedIn /rest/posts.
+
+    Without backslash-escaping ()[]{}<>@|*_~\\ LinkedIn silently truncates
+    the post at the first unescaped reserved character (even returning HTTP 201).
+    URLs and standard #Hashtags are preserved cleanly.
+    """
+    reserved = re.compile(r"([\\|{}\[\]()<>@*_~])")
+    # Preserve URLs (https://...) and standard hashtags (#Word)
+    token_pattern = re.compile(r"(https?://[^\s)]+|#[A-Za-z][A-Za-z0-9_]*)", re.UNICODE)
+
+    parts = token_pattern.split(text)
+    escaped_parts: list[str] = []
+    for i, part in enumerate(parts):
+        if i % 2 == 1:
+            # Matched URL or #Hashtag -> keep intact
+            escaped_parts.append(part)
+        else:
+            # Escape reserved Little Text chars + any stray non-hashtag '#'
+            part = reserved.sub(r"\\\1", part)
+            part = part.replace("#", r"\#")
+            escaped_parts.append(part)
+    return "".join(escaped_parts)
+
+
 def publish_to_linkedin(post_text: str, access_token: str, person_urn: str) -> str:
     """Publish a text post to a personal LinkedIn profile via official API."""
     person_urn = resolve_person_urn(access_token, person_urn)
 
-    # Try modern /rest/posts API first (with configurable version), fall back to /v2/ugcPosts if rejected
+    # Try modern /rest/posts API first (with Little Text Format escaping), fall back to /v2/ugcPosts
     li_version = os.getenv("LINKEDIN_API_VERSION", "202611")
     headers_rest = {
         "Authorization": f"Bearer {access_token}",
@@ -297,7 +322,7 @@ def publish_to_linkedin(post_text: str, access_token: str, person_urn: str) -> s
     }
     payload_rest = {
         "author": person_urn,
-        "commentary": post_text,
+        "commentary": escape_linkedin_little_text(post_text),
         "visibility": "PUBLIC",
         "distribution": {
             "feedDistribution": "MAIN_FEED",
