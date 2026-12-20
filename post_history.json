@@ -1,3 +1,13 @@
 {
-  "posted": []
+  "posted": [
+    {
+      "date_utc": "2026-12-20T09:50:47+00:00",
+      "topic_id": "citrus_wbf_benchmark",
+      "angle_idx": 0,
+      "pillar": "Agricultural Computer Vision",
+      "provider": "verified-template-fallback",
+      "linkedin_post_id": "urn:li:share:7540352996396654592",
+      "preview": "Why naive zero-shot detectors fail in dense orchard canopies (>15 fruit/image) and how 4-model Weighted Boxes Fusion cut dense-canopy counti"
+    }
+  ]
 }
