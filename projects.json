@@ -10,6 +10,7 @@
       "id": "citrus_wbf_benchmark",
       "pillar": "Agricultural Computer Vision",
       "title": "4-Model Weighted Boxes Fusion for Orchard Citrus Detection & Fruit Counting",
+      "image": "assets/citrus_wbf_benchmark.png",
       "facts": [
         "Trained and benchmarked compact YOLOv5n detectors across two public citrus datasets (DeepNIR and Berremangra Valencia Orange Dataset).",
         "Selected every fusion weight, IoU merge threshold, and counting cutoff strictly on the 49-image validation split to prevent test leakage.",
