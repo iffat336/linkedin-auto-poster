@@ -26,6 +26,15 @@
       "provider": "verified-template-fallback",
       "linkedin_post_id": "urn:li:share:7540759624493273088",
       "preview": "Why building a RAG prototype is easy, but trusting it in scientific or agricultural workflows requires automated evaluation gates (faithfuln"
+    },
+    {
+      "date_utc": "2026-12-23T12:04:03+00:00",
+      "topic_id": "uaf_cotton_aari",
+      "angle_idx": 0,
+      "pillar": "Plant Breeding & Seed Quality",
+      "provider": "verified-template-fallback",
+      "linkedin_post_id": "urn:li:share:7541473698768117760",
+      "preview": "Balancing yield stability and fibre quality under drought stress: key genetic correlation lessons from my replicated upland cotton trials at"
     }
   ]
 }
