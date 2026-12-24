@@ -23,9 +23,14 @@ import requests
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = Path(__file__).resolve().parent
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
 PROJECTS_PATH = ROOT / "projects.json"
 HISTORY_PATH = ROOT / "post_history.json"
 PREVIEW_PATH = ROOT / "last_preview_post.txt"
+PREVIEW_IMAGE_PATH = ROOT / "last_preview_card.png"
 
 BANNED_CLICHES = [
     "delve",
@@ -308,8 +313,73 @@ def escape_linkedin_little_text(text: str) -> str:
     return "".join(escaped_parts)
 
 
-def publish_to_linkedin(post_text: str, access_token: str, person_urn: str) -> str:
-    """Publish a text post to a personal LinkedIn profile via official API."""
+def prepare_post_image(topic: dict, angle_idx: int, author: dict) -> tuple[Path | None, str]:
+    """Return (image_path, alt_text) using either a real research figure or an auto-generated card."""
+    alt_text = f"{topic['title']} — {topic['pillar']} by {author.get('name', 'Iffat Nazir')}"
+    rel_img = (topic.get("image") or "").strip()
+    if rel_img and angle_idx == 0:
+        candidate = ROOT / rel_img
+        if candidate.exists():
+            return candidate, alt_text
+
+    try:
+        from card_generator import generate_research_card
+
+        out = generate_research_card(topic, angle_idx, author, PREVIEW_IMAGE_PATH)
+        return out, alt_text
+    except Exception as exc:
+        print(f"[WARN] Visual card generation skipped ({exc}); continuing with text-only post.", flush=True)
+        return None, ""
+
+
+def upload_linkedin_image(
+    image_path: Path,
+    access_token: str,
+    person_urn: str,
+    li_version: str,
+) -> str:
+    """Upload a local PNG/JPG to LinkedIn Images API and return its urn:li:image URN."""
+    init_headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": "application/json",
+        "X-Restli-Protocol-Version": "2.0.0",
+        "LinkedIn-Version": li_version,
+    }
+    init_resp = requests.post(
+        "https://api.linkedin.com/rest/images?action=initializeUpload",
+        headers=init_headers,
+        json={"initializeUploadRequest": {"owner": person_urn}},
+        timeout=30,
+    )
+    init_resp.raise_for_status()
+    val = init_resp.json()["value"]
+    upload_url = val["uploadUrl"]
+    image_urn = val["image"]
+
+    suffix = image_path.suffix.lower()
+    content_type = "image/jpeg" if suffix in (".jpg", ".jpeg") else "image/png"
+    put_headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": content_type,
+    }
+    put_resp = requests.put(
+        upload_url,
+        headers=put_headers,
+        data=image_path.read_bytes(),
+        timeout=60,
+    )
+    put_resp.raise_for_status()
+    return image_urn
+
+
+def publish_to_linkedin(
+    post_text: str,
+    access_token: str,
+    person_urn: str,
+    image_path: Path | None = None,
+    alt_text: str = "",
+) -> tuple[str, bool]:
+    """Publish a post (with optional research chart/card) to a personal LinkedIn profile."""
     person_urn = resolve_person_urn(access_token, person_urn)
 
     # Try modern /rest/posts API first (with Little Text Format escaping), fall back to /v2/ugcPosts
@@ -320,7 +390,17 @@ def publish_to_linkedin(post_text: str, access_token: str, person_urn: str) -> s
         "X-Restli-Protocol-Version": "2.0.0",
         "LinkedIn-Version": li_version,
     }
-    payload_rest = {
+
+    image_urn: str | None = None
+    if image_path and image_path.exists():
+        try:
+            image_urn = upload_linkedin_image(image_path, access_token, person_urn, li_version)
+            print(f"[IMAGE] Uploaded visual asset: {image_path.name} -> {image_urn}", flush=True)
+        except Exception as exc:
+            print(f"[WARN] Image upload failed ({exc}); falling back to text-only post.", flush=True)
+            image_urn = None
+
+    payload_rest: dict = {
         "author": person_urn,
         "commentary": escape_linkedin_little_text(post_text),
         "visibility": "PUBLIC",
@@ -332,6 +412,13 @@ def publish_to_linkedin(post_text: str, access_token: str, person_urn: str) -> s
         "lifecycleState": "PUBLISHED",
         "isReshareDisabledByAuthor": False,
     }
+    if image_urn:
+        payload_rest["content"] = {
+            "media": {
+                "id": image_urn,
+                "altText": (alt_text or "Research summary graphic")[:120],
+            }
+        }
 
     resp = requests.post(
         "https://api.linkedin.com/rest/posts",
@@ -347,7 +434,7 @@ def publish_to_linkedin(post_text: str, access_token: str, person_urn: str) -> s
         )
 
     if resp.status_code in (200, 201):
-        return resp.headers.get("x-restli-id", "published-rest")
+        return resp.headers.get("x-restli-id", "published-rest"), bool(image_urn)
 
     # Fallback to evergreen /v2/ugcPosts if /rest/posts returns version/format error
     headers_ugc = {
@@ -373,7 +460,7 @@ def publish_to_linkedin(post_text: str, access_token: str, person_urn: str) -> s
         timeout=30,
     )
     if resp2.status_code in (200, 201):
-        return resp2.headers.get("x-restli-id", resp2.json().get("id", "published-ugc"))
+        return resp2.headers.get("x-restli-id", resp2.json().get("id", "published-ugc")), False
     raise RuntimeError(
         f"LinkedIn API error (rest={resp.status_code}: {resp.text[:300]} | "
         f"ugc={resp2.status_code}: {resp2.text[:300]})"
@@ -392,11 +479,13 @@ def main() -> None:
 
     topic, angle_idx = pick_next_item(projects, history)
     post_text, provider = generate_post(projects["author"], topic, angle_idx, dry_run=dry_run)
+    image_path, alt_text = prepare_post_image(topic, angle_idx, projects["author"])
 
     print("=" * 72)
     print(f"Selected Topic : {topic['title']} (id={topic['id']}, angle={angle_idx})")
     print(f"Pillar         : {topic['pillar']}")
     print(f"Writer Engine  : {provider}")
+    print(f"Visual Asset   : {image_path.name if image_path else 'none (text-only)'}")
     print(f"Word Count     : {len(post_text.split())} words | {len(post_text)} chars")
     print("=" * 72)
     print(post_text)
@@ -415,8 +504,14 @@ def main() -> None:
             "Missing LINKEDIN_ACCESS_TOKEN in environment / GitHub Secrets."
         )
 
-    post_id = publish_to_linkedin(post_text, token, person_urn)
-    print(f"\n[PUBLISHED] LinkedIn Post ID: {post_id}")
+    post_id, attached_image = publish_to_linkedin(
+        post_text,
+        token,
+        person_urn,
+        image_path=image_path,
+        alt_text=alt_text,
+    )
+    print(f"\n[PUBLISHED] LinkedIn Post ID: {post_id} | Image Attached: {attached_image}")
 
     history.setdefault("posted", []).append({
         "date_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -424,6 +519,7 @@ def main() -> None:
         "angle_idx": angle_idx,
         "pillar": topic["pillar"],
         "provider": provider,
+        "attached_image": attached_image,
         "linkedin_post_id": post_id,
         "preview": post_text[:140],
     })
