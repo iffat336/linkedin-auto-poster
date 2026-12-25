@@ -35,6 +35,16 @@
       "provider": "verified-template-fallback",
       "linkedin_post_id": "urn:li:share:7541473698768117760",
       "preview": "Balancing yield stability and fibre quality under drought stress: key genetic correlation lessons from my replicated upland cotton trials at"
+    },
+    {
+      "date_utc": "2026-12-25T11:59:45+00:00",
+      "topic_id": "multi_agent_research",
+      "angle_idx": 0,
+      "pillar": "Reproducible AI Engineering",
+      "provider": "verified-template-fallback",
+      "attached_image": true,
+      "linkedin_post_id": "urn:li:share:7542197387491143680",
+      "preview": "Why I added an explicit Fact-Checker agent with claim-level confidence scores to my LangGraph research pipeline instead of trusting single-p"
     }
   ]
 }
