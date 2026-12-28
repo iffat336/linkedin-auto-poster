@@ -45,6 +45,16 @@
       "attached_image": true,
       "linkedin_post_id": "urn:li:share:7542197387491143680",
       "preview": "Why I added an explicit Fact-Checker agent with claim-level confidence scores to my LangGraph research pipeline instead of trusting single-p"
+    },
+    {
+      "date_utc": "2026-12-28T13:59:15+00:00",
+      "topic_id": "urban_biomechanics_geospatial",
+      "angle_idx": 0,
+      "pillar": "Agricultural Computer Vision",
+      "provider": "verified-template-fallback",
+      "attached_image": true,
+      "linkedin_post_id": "urn:li:share:7543314625732276224",
+      "preview": "Turning raw climate and topographic datasets into interactive browser tools: what I learned building the Computational Urban BioMechanics Hu"
     }
   ]
 }
