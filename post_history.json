@@ -65,6 +65,16 @@
       "attached_image": true,
       "linkedin_post_id": "urn:li:share:7544019289834541056",
       "preview": "A core takeaway from our 2026 paper (Przegląd Papierniczy): AI works best as a decision-support partner to classical laboratory testing, not"
+    },
+    {
+      "date_utc": "2027-01-01T13:28:29+00:00",
+      "topic_id": "biotech_pcr_food_security",
+      "angle_idx": 0,
+      "pillar": "Plant Breeding & Seed Quality",
+      "provider": "verified-template-fallback",
+      "attached_image": true,
+      "linkedin_post_id": "urn:li:share:7544756434723573760",
+      "preview": "Why the next leap in climate-resilient crops won't come from molecular biology OR AI alone—it will come from connecting wet-lab markers with"
     }
   ]
 }
